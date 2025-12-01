@@ -91,6 +91,224 @@ f(x;\theta) = \begin{cases}
 \end{cases}
 \end{equation}
 
+```{r}
+cat("a) ESTIMADOR POR MÉTODO DE MOMENTOS\n")
+
+cat("Distribución:\n")
+cat("  P(X = -1) = θ/2\n")
+cat("  P(X =  0) = θ/3\n")
+cat("  P(X =  1) = 1 - 5θ/6\n\n")
+
+cat("Esperanza teórica:\n")
+cat("  E(X) = (-1)*(θ/2) + 0*(θ/3) + 1*(1-5θ/6)\n")
+cat("       = -θ/2 + 1 - 5θ/6\n")
+cat("       = 1 - θ/2 - 5θ/6\n")
+cat("       = 1 - 3θ/6 - 5θ/6\n")
+cat("       = 1 - 8θ/6\n")
+cat("       = 1 - 4θ/3\n\n")
+
+cat("Método de momentos (igualando E(X) = X̄):\n")
+cat("  1 - 4θ/3 = X̄\n")
+cat("  4θ/3 = 1 - X̄\n")
+cat("  θ = 3(1 - X̄)/4\n")
+cat("  θ̂ = (3/4)(1 - X̄)\n\n")
+
+estimador_theta <- function(muestra) {
+  xbarra <- mean(muestra)
+  theta_hat <- (3/4) * (1 - xbarra)
+  return(theta_hat)
+}
+cat("Estimador: θ̂ = (3/4)(1 - X̄)\n\n")
+
+
+
+cat("b) INSESGAMIENTO\n")
+
+cat("E(θ̂) = E[(3/4)(1 - X̄)]\n")
+cat("     = (3/4)[1 - E(X̄)]\n")
+cat("     = (3/4)[1 - E(X)]\n")
+cat("     = (3/4)[1 - (1 - 4θ/3)]\n")
+cat("     = (3/4)(4θ/3)\n")
+cat("     = θ\n\n")
+cat("✓ El estimador ES INSESGADO porque E(θ̂) = θ\n\n")
+
+
+
+cat("c) VARIANZA DEL ESTIMADOR\n")
+
+cat("Primero calculamos Var(X):\n")
+cat("  E(X²) = (-1)²*(θ/2) + 0²*(θ/3) + 1²*(1-5θ/6)\n")
+cat("        = θ/2 + 0 + 1 - 5θ/6\n")
+cat("        = 1 + θ/2 - 5θ/6\n")
+cat("        = 1 + 3θ/6 - 5θ/6\n")
+cat("        = 1 - 2θ/6\n")
+cat("        = 1 - θ/3\n\n")
+
+cat("  Var(X) = E(X²) - [E(X)]²\n")
+cat("         = (1 - θ/3) - (1 - 4θ/3)²\n")
+cat("         = 1 - θ/3 - (1 - 8θ/3 + 16θ²/9)\n")
+cat("         = 1 - θ/3 - 1 + 8θ/3 - 16θ²/9\n")
+cat("         = 7θ/3 - 16θ²/9\n\n")
+
+cat("Varianza del estimador:\n")
+cat("  Var(θ̂) = Var[(3/4)(1 - X̄)]\n")
+cat("         = (3/4)²*Var(X̄)\n")
+cat("         = (9/16)*Var(X)/n\n")
+cat("         = (9/16)*(7θ/3 - 16θ²/9)/n\n")
+cat("         = (9/16n)*(21θ/9 - 16θ²/9)\n")
+cat("         = (21θ - 16θ²)/(16n)\n\n")
+
+varianza_teorica <- function(theta, n) {
+  return((21 * theta - 16 * theta^2) / (16 * n))
+}
+
+
+
+cat("d) ERROR CUADRÁTICO MEDIO (ECM)\n")
+
+cat("ECM(θ̂) = Var(θ̂) + [Sesgo(θ̂)]²\n")
+cat("Como el estimador es insesgado, Sesgo(θ̂) = 0\n")
+cat("Por lo tanto:\n")
+cat("  ECM(θ̂) = Var(θ̂) = (21θ - 16θ²)/(16n)\n\n")
+
+
+
+cat("e) SIMULACIÓN CON n = 1000\n")
+
+generar_muestra <- function(theta, n) {
+  p_neg1 <- theta / 2
+  p_0 <- theta / 3
+  p_1 <- 1 - 5 * theta / 6
+  
+  u <- runif(n)
+  muestra <- case_when(
+    u < p_neg1 ~ -1,
+    u < p_neg1 + p_0 ~ 0,
+    TRUE ~ 1
+  )
+  
+  return(muestra)
+}
+
+theta_real <- 0.8
+n <- 1000
+
+cat(sprintf("Valor verdadero de θ: %.2f\n", theta_real))
+cat(sprintf("Tamaño de muestra: n = %d\n\n", n))
+
+set.seed(123)
+muestra_original <- generar_muestra(theta_real, n)
+
+theta_estimado <- estimador_theta(muestra_original)
+cat(sprintf("θ̂ estimado: %.4f\n", theta_estimado))
+cat(sprintf("Error: |θ - θ̂| = %.4f\n\n", abs(theta_real - theta_estimado)))
+
+muestra_estimada <- generar_muestra(theta_estimado, n)
+
+tabla_comparacion <- tibble(
+  X = c(-1, 0, 1),
+  Muestra_Original = c(sum(muestra_original == -1), 
+                       sum(muestra_original == 0), 
+                       sum(muestra_original == 1)),
+  Muestra_Estimada = c(sum(muestra_estimada == -1), 
+                       sum(muestra_estimada == 0), 
+                       sum(muestra_estimada == 1)),
+  Frecuencia_Original = Muestra_Original / n,
+  Frecuencia_Estimada = Muestra_Estimada / n,
+  Prob_Teorica_Real = c(theta_real/2, theta_real/3, 1-5*theta_real/6),
+  Prob_Teorica_Estimada = c(theta_estimado/2, theta_estimado/3, 1-5*theta_estimado/6)
+)
+
+print(kable(tabla_comparacion, 
+            caption = "Comparación de frecuencias",
+            digits = 4) %>%
+  kable_styling(bootstrap_options = c("striped", "hover")))
+
+datos_grafico <- tibble(
+  X = rep(c(-1, 0, 1), 2),
+  Frecuencia = c(tabla_comparacion$Frecuencia_Original, 
+                 tabla_comparacion$Frecuencia_Estimada),
+  Tipo = rep(c("Original (θ real)", "Estimada (θ̂)"), each = 3)
+)
+
+p1 <- ggplot(datos_grafico, aes(x = factor(X), y = Frecuencia, fill = Tipo)) +
+  geom_bar(stat = "identity", position = "dodge", width = 0.7) +
+  geom_hline(yintercept = c(theta_real/2, theta_real/3, 1-5*theta_real/6), 
+             linetype = "dashed", color = "red", alpha = 0.3) +
+  scale_fill_brewer(palette = "Set2") +
+  labs(title = "Comparación de Histogramas",
+       subtitle = sprintf("θ real = %.2f, θ̂ = %.4f", theta_real, theta_estimado),
+       x = "X",
+       y = "Frecuencia Relativa",
+       fill = "Muestra") +
+  theme_minimal() +
+  theme(legend.position = "bottom",
+        plot.title = element_text(hjust = 0.5, face = "bold"),
+        plot.subtitle = element_text(hjust = 0.5))
+
+print(p1)
+
+
+
+cat("f) CONVERGENCIA DEL ESTIMADOR\n")
+
+tamanos <- c(10, 20, 50, 100, 200, 500, 1000, 2000, 5000)
+repeticiones <- 100
+
+cat(sprintf("Número de repeticiones por tamaño: %d\n", repeticiones))
+cat(sprintf("θ verdadero: %.2f\n\n", theta_real))
+
+set.seed(456)
+resultados_convergencia <- map_dfr(tamanos, function(n_sim) {
+  estimadores <- replicate(repeticiones, {
+    muestra <- generar_muestra(theta_real, n_sim)
+    estimador_theta(muestra)
+  })
+  
+  tibble(
+    n = n_sim,
+    theta_hat = estimadores
+  )
+})
+
+resumen <- resultados_convergencia %>%
+  group_by(n) %>%
+  summarise(
+    Media = mean(theta_hat),
+    Mediana = median(theta_hat),
+    Desv_Est = sd(theta_hat),
+    Min = min(theta_hat),
+    Max = max(theta_hat),
+    Varianza_Empirica = var(theta_hat),
+    Varianza_Teorica = varianza_teorica(theta_real, unique(n)),
+    .groups = "drop"
+  )
+
+print(kable(resumen, 
+            caption = "Convergencia del estimador",
+            digits = 4) %>%
+  kable_styling(bootstrap_options = c("striped", "hover")))
+
+
+p2 <- ggplot(resultados_convergencia, aes(x = factor(n), y = theta_hat)) +
+  geom_boxplot(fill = "lightgreen", color = "darkgreen", alpha = 0.7) +
+  geom_hline(yintercept = theta_real, color = "red", 
+             linetype = "dashed", size = 1) +
+  annotate("text", x = 5, y = theta_real + 0.05, 
+           label = sprintf("θ = %.2f", theta_real), 
+           color = "red", fontface = "bold") +
+  labs(title = "Convergencia del Estimador al Aumentar n",
+       subtitle = sprintf("Basado en %d repeticiones por tamaño", repeticiones),
+       x = "Tamaño de muestra (n)",
+       y = "θ̂") +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold"),
+        plot.subtitle = element_text(hjust = 0.5))
+
+print(p2)
+```
+
+
 ::: panel-tabset
 ## a) Estimador
 
@@ -252,6 +470,232 @@ f(x;\theta) = \begin{cases}
 0 & \text{en otro caso.}
 \end{cases}
 \end{equation}
+
+```{r}
+cat("a) ESTIMADOR POR MÉTODO DE MOMENTOS\n")
+
+cat("Distribución:\n")
+cat("  P(X = 0) = θ/3\n")
+cat("  P(X = 1) = 1 - 2θ/3\n")
+cat("  P(X = 2) = θ/3\n\n")
+
+cat("Esperanza teórica:\n")
+cat("  E(X) = 0*(θ/3) + 1*(1-2θ/3) + 2*(θ/3)\n")
+cat("       = 0 + 1 - 2θ/3 + 2θ/3\n")
+cat("       = 1\n\n")
+
+cat("NOTA: E(X) = 1 no depende de θ\n")
+cat("Por lo tanto, necesitamos usar el segundo momento.\n\n")
+
+cat("Segundo momento:\n")
+cat("  E(X²) = 0²*(θ/3) + 1²*(1-2θ/3) + 2²*(θ/3)\n")
+cat("        = 0 + 1 - 2θ/3 + 4θ/3\n")
+cat("        = 1 + 2θ/3\n\n")
+
+cat("Método de momentos (igualando E(X²) = (1/n)∑Xi²):\n")
+cat("  1 + 2θ/3 = (1/n)∑Xi²\n")
+cat("  2θ/3 = (1/n)∑Xi² - 1\n")
+cat("  θ = (3/2)[(1/n)∑Xi² - 1]\n")
+cat("  θ̂ = (3/2)(X̄² - 1) donde X̄² es el promedio de los cuadrados\n\n")
+
+estimador_theta <- function(muestra) {
+  promedio_cuadrados <- mean(muestra^2)
+  theta_hat <- (3/2) * (promedio_cuadrados - 1)
+  return(theta_hat)
+}
+
+cat("Estimador: θ̂ = (3/2)[(1/n)∑Xi² - 1]\n\n")
+
+
+
+cat("b) INSESGAMIENTO\n")
+
+cat("E(θ̂) = E[(3/2)[(1/n)∑Xi² - 1]]\n")
+cat("     = (3/2)[E((1/n)∑Xi²) - 1]\n")
+cat("     = (3/2)[(1/n)∑E(Xi²) - 1]\n")
+cat("     = (3/2)[(1/n)(n·E(X²)) - 1]\n")
+cat("     = (3/2)[E(X²) - 1]\n")
+cat("     = (3/2)[(1 + 2θ/3) - 1]\n")
+cat("     = (3/2)(2θ/3)\n")
+cat("     = θ\n\n")
+
+cat("✓ El estimador ES INSESGADO porque E(θ̂) = θ\n\n")
+
+
+
+cat("c) VARIANZA DEL ESTIMADOR\n")
+
+cat("Primero calculamos Var(X²):\n")
+cat("  E(X⁴) = 0⁴*(θ/3) + 1⁴*(1-2θ/3) + 2⁴*(θ/3)\n")
+cat("        = 0 + 1 - 2θ/3 + 16θ/3\n")
+cat("        = 1 + 14θ/3\n\n")
+
+cat("  Var(X²) = E(X⁴) - [E(X²)]²\n")
+cat("          = (1 + 14θ/3) - (1 + 2θ/3)²\n")
+cat("          = 1 + 14θ/3 - 1 - 4θ/3 - 4θ²/9\n")
+cat("          = 10θ/3 - 4θ²/9\n\n")
+
+cat("Varianza del estimador:\n")
+cat("  Var(θ̂) = Var[(3/2)·(1/n)∑Xi²]\n")
+cat("         = (3/2)²·Var((1/n)∑Xi²)\n")
+cat("         = (9/4)·(1/n²)·n·Var(X²)\n")
+cat("         = (9/4)·(1/n)·Var(X²)\n")
+cat("         = (9/4n)·(10θ/3 - 4θ²/9)\n")
+cat("         = (9/4n)·(30θ/9 - 4θ²/9)\n")
+cat("         = (30θ - 4θ²)/(4n)\n")
+cat("         = (15θ - 2θ²)/(2n)\n\n")
+
+varianza_teorica <- function(theta, n) {
+  return((15 * theta - 2 * theta^2) / (2 * n))
+}
+
+
+
+cat("d) ERROR CUADRÁTICO MEDIO (ECM)\n")
+
+cat("ECM(θ̂) = Var(θ̂) + [Sesgo(θ̂)]²\n")
+cat("Como el estimador es insesgado, Sesgo(θ̂) = 0\n")
+cat("Por lo tanto:\n")
+cat("  ECM(θ̂) = Var(θ̂) = (15θ - 2θ²)/(2n)\n\n")
+
+
+
+cat("e) SIMULACIÓN CON n = 1000\n")
+
+generar_muestra <- function(theta, n) {
+  p_0 <- theta / 3          # P(X = 0)
+  p_1 <- 1 - 2 * theta / 3  # P(X = 1)
+  p_2 <- theta / 3          # P(X = 2)
+  
+  u <- runif(n)
+  muestra <- case_when(
+    u < p_0 ~ 0,
+    u < p_0 + p_1 ~ 1,
+    TRUE ~ 2
+  )
+  
+  return(muestra)
+}
+
+theta_real <- 1.0
+n <- 1000
+
+cat(sprintf("Valor verdadero de θ: %.2f\n", theta_real))
+cat(sprintf("Tamaño de muestra: n = %d\n\n", n))
+
+set.seed(123)
+muestra_original <- generar_muestra(theta_real, n)
+
+
+theta_estimado <- estimador_theta(muestra_original)
+cat(sprintf("θ̂ estimado: %.4f\n", theta_estimado))
+cat(sprintf("Error: |θ - θ̂| = %.4f\n\n", abs(theta_real - theta_estimado)))
+
+muestra_estimada <- generar_muestra(theta_estimado, n)
+
+tabla_comparacion <- tibble(
+  X = c(0, 1, 2),
+  Muestra_Original = c(sum(muestra_original == 0), 
+                       sum(muestra_original == 1), 
+                       sum(muestra_original == 2)),
+  Muestra_Estimada = c(sum(muestra_estimada == 0), 
+                       sum(muestra_estimada == 1), 
+                       sum(muestra_estimada == 2)),
+  Frecuencia_Original = Muestra_Original / n,
+  Frecuencia_Estimada = Muestra_Estimada / n,
+  Prob_Teorica_Real = c(theta_real/3, 1-2*theta_real/3, theta_real/3),
+  Prob_Teorica_Estimada = c(theta_estimado/3, 1-2*theta_estimado/3, theta_estimado/3)
+)
+
+print(kable(tabla_comparacion, 
+            caption = "Comparación de frecuencias",
+            digits = 4) %>%
+  kable_styling(bootstrap_options = c("striped", "hover")))
+
+datos_grafico <- tibble(
+  X = rep(c(0, 1, 2), 2),
+  Frecuencia = c(tabla_comparacion$Frecuencia_Original, 
+                 tabla_comparacion$Frecuencia_Estimada),
+  Tipo = rep(c("Original (θ real)", "Estimada (θ̂)"), each = 3)
+)
+
+p1 <- ggplot(datos_grafico, aes(x = factor(X), y = Frecuencia, fill = Tipo)) +
+  geom_bar(stat = "identity", position = "dodge", width = 0.7) +
+  geom_hline(yintercept = c(theta_real/3, 1-2*theta_real/3), 
+             linetype = "dashed", color = "red", alpha = 0.3) +
+  scale_fill_brewer(palette = "Set2") +
+  labs(title = "Comparación de Histogramas",
+       subtitle = sprintf("θ real = %.2f, θ̂ = %.4f", theta_real, theta_estimado),
+       x = "X",
+       y = "Frecuencia Relativa",
+       fill = "Muestra") +
+  theme_minimal() +
+  theme(legend.position = "bottom",
+        plot.title = element_text(hjust = 0.5, face = "bold"),
+        plot.subtitle = element_text(hjust = 0.5))
+
+print(p1)
+
+
+
+cat("f) CONVERGENCIA DEL ESTIMADOR\n")
+
+tamanos <- c(10, 20, 50, 100, 200, 500, 1000, 2000, 5000)
+repeticiones <- 100
+
+cat(sprintf("Número de repeticiones por tamaño: %d\n", repeticiones))
+cat(sprintf("θ verdadero: %.2f\n\n", theta_real))
+
+set.seed(456)
+resultados_convergencia <- map_dfr(tamanos, function(n_sim) {
+  estimadores <- replicate(repeticiones, {
+    muestra <- generar_muestra(theta_real, n_sim)
+    estimador_theta(muestra)
+  })
+  
+  tibble(
+    n = n_sim,
+    theta_hat = estimadores
+  )
+})
+
+resumen <- resultados_convergencia %>%
+  group_by(n) %>%
+  summarise(
+    Media = mean(theta_hat),
+    Mediana = median(theta_hat),
+    Desv_Est = sd(theta_hat),
+    Min = min(theta_hat),
+    Max = max(theta_hat),
+    Varianza_Empirica = var(theta_hat),
+    Varianza_Teorica = varianza_teorica(theta_real, unique(n)),
+    .groups = "drop"
+  )
+
+print(kable(resumen, 
+            caption = "Convergencia del estimador",
+            digits = 4) %>%
+  kable_styling(bootstrap_options = c("striped", "hover")))
+
+p2 <- ggplot(resultados_convergencia, aes(x = factor(n), y = theta_hat)) +
+  geom_boxplot(fill = "lightpink", color = "violet", alpha = 0.7) +
+  geom_hline(yintercept = theta_real, color = "red", 
+             linetype = "dashed", size = 1) +
+  annotate("text", x = 5, y = theta_real + 0.05, 
+           label = sprintf("θ = %.2f", theta_real), 
+           color = "red", fontface = "bold") +
+  labs(title = "Convergencia del Estimador al Aumentar n",
+       subtitle = sprintf("Basado en %d repeticiones por tamaño", repeticiones),
+       x = "Tamaño de muestra (n)",
+       y = "θ̂") +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold"),
+        plot.subtitle = element_text(hjust = 0.5))
+
+print(p2)
+```
+
+
 :::
 
 :::: {#exr-discreta_4}
@@ -290,6 +734,73 @@ E(x) = \overline{x}\implies \frac{2\theta+1}{3} =
 ## c) Varianza
 
 ## d) ECM
+
+```{r}
+cat("b) INSESGAMIENTO\n")
+
+cat("Para el estimador continuo θ* = (3X̄ - 1)/2:\n")
+cat("  E(θ*) = E[(3X̄ - 1)/2]\n")
+cat("       = (3E(X̄) - 1)/2\n")
+cat("       = (3E(X) - 1)/2\n")
+cat("       = (3·(2θ+1)/3 - 1)/2\n")
+cat("       = (2θ+1-1)/2\n")
+cat("       = 2θ/2\n")
+cat("       = θ\n\n")
+
+cat(" El estimador continuo θ* = (3X̄ - 1)/2 ES INSESGADO\n\n")
+cat("Sin embargo, θ̂ = round(θ*) introduce un sesgo por el redondeo.\n")
+cat("Para muestras grandes, este sesgo tiende a 0, por lo que:\n")
+cat(" θ̂ ES ASINTÓTICAMENTE INSESGADO\n\n")
+
+
+
+cat("c) VARIANZA DEL ESTIMADOR\n")
+
+cat("Primero calculamos Var(X):\n")
+cat("  E(X²) = ∑(x=1 to θ) x² · 2x/[θ(θ+1)]\n")
+cat("        = (2/[θ(θ+1)]) · ∑(x=1 to θ) x³\n")
+cat("        = (2/[θ(θ+1)]) · [θ²(θ+1)²/4]\n")
+cat("        = θ(θ+1)/2\n\n")
+
+cat("  Var(X) = E(X²) - [E(X)]²\n")
+cat("         = θ(θ+1)/2 - [(2θ+1)/3]²\n")
+cat("         = θ(θ+1)/2 - (2θ+1)²/9\n")
+cat("         = [9θ(θ+1) - 2(2θ+1)²]/18\n")
+cat("         = [9θ² + 9θ - 2(4θ² + 4θ + 1)]/18\n")
+cat("         = [9θ² + 9θ - 8θ² - 8θ - 2]/18\n")
+cat("         = [θ² + θ - 2]/18\n")
+cat("         = (θ-1)(θ+2)/18\n\n")
+
+cat("Varianza del estimador continuo:\n")
+cat("  Var(θ*) = Var[(3X̄ - 1)/2]\n")
+cat("          = (9/4)·Var(X̄)\n")
+cat("          = (9/4)·Var(X)/n\n")
+cat("          = (9/4n)·(θ-1)(θ+2)/18\n")
+cat("          = 9(θ-1)(θ+2)/(72n)\n")
+cat("          = (θ-1)(θ+2)/(8n)\n\n")
+
+cat("Nota: La varianza de θ̂ = round(θ*) es aproximadamente igual\n")
+cat("      a Var(θ*) para n grande.\n\n")
+
+varianza_teorica <- function(theta, n) {
+  return((theta - 1) * (theta + 2) / (8 * n))
+}
+
+
+
+cat("d) ERROR CUADRÁTICO MEDIO (ECM)\n")
+
+cat("Para el estimador continuo θ*:\n")
+cat("  ECM(θ*) = Var(θ*) + [Sesgo(θ*)]²\n")
+cat("  Como θ* es insesgado, Sesgo(θ*) = 0\n")
+cat("  ECM(θ*) = Var(θ*) = (θ-1)(θ+2)/(8n)\n\n")
+
+cat("Para θ̂ = round(θ*):\n")
+cat("  ECM(θ̂) ≈ Var(θ*) + sesgo²(redondeo)\n")
+cat("  Para n grande, el sesgo de redondeo → 0\n")
+cat("  ECM(θ̂) ≈ (θ-1)(θ+2)/(8n)\n\n")
+```
+
 
 ## e) Simulación
 
@@ -523,9 +1034,9 @@ theta_hat <- estimar_theta(df_exr$X)
 
 
 ggplot(df_exr)+
-  geom_histogram(aes(x = X, y = after_stat(density)), binwidth =0.25, color = "black", fill = "coral3", alpha = 0.7, boundary=0)+
-  stat_function(fun = dexr, args = list(theta = theta_hat), color = "blue", linewidth = 1, xlim = c(0, theta_hat))+
-  annotate("text", x = 4, y = 0.15, label = paste("θ =", round(theta_hat,3)), color = "blue", size = 5)+
+  geom_histogram(aes(x = X, y = after_stat(density)), binwidth =0.25, color = "black", fill = "salmon3", alpha = 0.7, boundary=0)+
+  stat_function(fun = dexr, args = list(theta = theta_hat), color = "orange1", linewidth = 1, xlim = c(0, theta_hat))+
+  annotate("text", x = 4, y = 0.15, label = paste("θ =", round(theta_hat,3)), color = "orange1", size = 5)+
   labs(title = "Histograma de datos y función de densidad estimada",
        x = "Valores",
        y = "Densidad")+
@@ -585,6 +1096,249 @@ e^{-(x-\theta)} & \text{si } \theta \leq x < \infty \\
 0 & \text{en otro caso.}
 \end{cases}
 \end{equation}
+
+```{r}
+cat("a) ESTIMADOR POR MÉTODO DE MOMENTOS\n")
+
+cat("Distribución:\n")
+cat("  f(x;θ) = e^{-(x-θ)} para x ≥ θ\n")
+cat("  (Distribución exponencial desplazada)\n\n")
+
+cat("Esperanza teórica:\n")
+cat("  E(X) = ∫_{θ}^{∞} x·e^{-(x-θ)} dx\n")
+cat("  Haciendo u = x - θ, du = dx:\n")
+cat("  E(X) = ∫_{0}^{∞} (u+θ)·e^{-u} du\n")
+cat("       = ∫_{0}^{∞} u·e^{-u} du + θ∫_{0}^{∞} e^{-u} du\n")
+cat("       = 1 + θ\n\n")
+
+cat("Método de momentos (igualando E(X) = X̄):\n")
+cat("  1 + θ = X̄\n")
+cat("  θ = X̄ - 1\n\n")
+
+estimador_theta <- function(muestra) {
+  xbarra <- mean(muestra)
+  theta_hat <- xbarra - 1
+  return(theta_hat)
+}
+cat("Estimador: θ̂ = X̄ - 1\n\n")
+
+
+
+cat("b) INSESGAMIENTO\n")
+
+cat("E(θ̂) = E(X̄ - 1)\n")
+cat("     = E(X̄) - 1\n")
+cat("     = E(X) - 1\n")
+cat("     = (1 + θ) - 1\n")
+cat("     = θ\n\n")
+
+cat("✓ El estimador ES INSESGADO porque E(θ̂) = θ\n\n")
+
+
+
+cat("c) VARIANZA DEL ESTIMADOR\n")
+
+cat("Primero calculamos Var(X):\n")
+cat("  E(X²) = ∫_{θ}^{∞} x²·e^{-(x-θ)} dx\n")
+cat("  Haciendo u = x - θ:\n")
+cat("  E(X²) = ∫_{0}^{∞} (u+θ)²·e^{-u} du\n")
+cat("        = ∫_{0}^{∞} (u² + 2θu + θ²)·e^{-u} du\n")
+cat("        = 2 + 2θ + θ²\n\n")
+
+cat("  Var(X) = E(X²) - [E(X)]²\n")
+cat("         = (2 + 2θ + θ²) - (1 + θ)²\n")
+cat("         = 2 + 2θ + θ² - 1 - 2θ - θ²\n")
+cat("         = 1\n\n")
+
+cat("Varianza del estimador:\n")
+cat("  Var(θ̂) = Var(X̄ - 1)\n")
+cat("         = Var(X̄)\n")
+cat("         = Var(X)/n\n")
+cat("         = 1/n\n\n")
+
+varianza_teorica <- function(theta, n) {
+  return(1 / n)
+}
+
+
+
+cat("d) ERROR CUADRÁTICO MEDIO (ECM)\n")
+
+cat("ECM(θ̂) = Var(θ̂) + [Sesgo(θ̂)]²\n")
+cat("Como el estimador es insesgado, Sesgo(θ̂) = 0\n")
+cat("Por lo tanto:\n")
+cat("  ECM(θ̂) = Var(θ̂) = 1/n\n\n")
+
+
+cat("MÉTODO DE INVERSIÓN\n")
+
+cat("Función de distribución acumulada:\n")
+cat("  F(x) = ∫_{θ}^{x} e^{-(t-θ)} dt\n")
+cat("  Haciendo u = t - θ:\n")
+cat("  F(x) = ∫_{0}^{x-θ} e^{-u} du\n")
+cat("       = [-e^{-u}]_{0}^{x-θ}\n")
+cat("       = -e^{-(x-θ)} + 1\n")
+cat("       = 1 - e^{-(x-θ)} para x ≥ θ\n\n")
+
+cat("Inversa de F:\n")
+cat("  U = 1 - e^{-(x-θ)}\n")
+cat("  e^{-(x-θ)} = 1 - U\n")
+cat("  -(x-θ) = ln(1-U)\n")
+cat("  x - θ = -ln(1-U)\n")
+cat("  x = θ - ln(1-U)\n\n")
+
+cat("Como U ~ Unif(0,1), entonces 1-U ~ Unif(0,1), por lo tanto:\n")
+cat("  F^{-1}(U) = θ - ln(U)\n\n")
+
+generar_muestra <- function(theta, n) {
+  U <- runif(n)
+  X <- theta - log(U)
+  return(X)
+}
+
+
+
+cat("e) SIMULACIÓN CON n = 1000\n")
+
+theta_real <- 5
+n <- 1000
+
+cat(sprintf("Valor verdadero de θ: %.2f\n", theta_real))
+cat(sprintf("Tamaño de muestra: n = %d\n\n", n))
+
+set.seed(123)
+muestra_original <- generar_muestra(theta_real, n)
+
+theta_estimado <- estimador_theta(muestra_original)
+cat(sprintf("θ̂ estimado: %.4f\n", theta_estimado))
+cat(sprintf("Error: |θ - θ̂| = %.4f\n\n", abs(theta_real - theta_estimado)))
+
+cat("Estadísticos de la muestra original:\n")
+cat(sprintf("  Media: %.4f (teórica: %.2f)\n", mean(muestra_original), theta_real + 1))
+cat(sprintf("  Varianza: %.4f (teórica: 1.00)\n", var(muestra_original)))
+cat(sprintf("  Mínimo: %.4f (debe ser ≥ θ = %.2f)\n", min(muestra_original), theta_real))
+cat(sprintf("  Máximo: %.4f\n\n", max(muestra_original)))
+
+# Gráfico: Histograma vs Densidades teóricas
+x_vals <- seq(min(theta_real, theta_estimado) - 0.5, 
+              max(muestra_original) + 1, 
+              length.out = 500)
+
+densidad_real <- ifelse(x_vals >= theta_real, 
+                        exp(-(x_vals - theta_real)), 
+                        0)
+
+densidad_estimada <- ifelse(x_vals >= theta_estimado, 
+                            exp(-(x_vals - theta_estimado)), 
+                            0)
+
+datos_densidades <- tibble(
+  x = x_vals,
+  Densidad_Real = densidad_real,
+  Densidad_Estimada = densidad_estimada
+) %>%
+  pivot_longer(cols = c(Densidad_Real, Densidad_Estimada),
+               names_to = "Tipo",
+               values_to = "Densidad") %>%
+  mutate(Tipo = case_when(
+    Tipo == "Densidad_Real" ~ sprintf("f(x; θ=%.2f) Real", theta_real),
+    Tipo == "Densidad_Estimada" ~ sprintf("f(x; θ̂=%.4f) Estimada", theta_estimado)
+  ))
+
+p1 <- ggplot() +
+  geom_histogram(data = tibble(x = muestra_original), 
+                 aes(x = x, y = after_stat(density)),
+                 bins = 50, fill = "lightpink", color = "maroon", 
+                 alpha = 0.5) +
+  geom_line(data = datos_densidades,
+            aes(x = x, y = Densidad, color = Tipo, linetype = Tipo),
+            size = 1.2) +
+  geom_vline(xintercept = theta_real, color = "goldenrod4", 
+             linetype = "dashed", size = 1, alpha = 0.7) +
+  geom_vline(xintercept = theta_estimado, color = "yellow", 
+             linetype = "dotted", size = 1, alpha = 0.7) +
+  annotate("text", x = theta_real - 0.3, y = max(densidad_real) * 0.9,
+           label = sprintf("θ = %.2f", theta_real),
+           color = "goldenrod4", angle = 90, fontface = "bold") +
+  annotate("text", x = theta_estimado + 0.3, y = max(densidad_estimada) * 0.9,
+           label = sprintf("θ̂ = %.4f", theta_estimado),
+           color = "yellow", angle = 90, fontface = "bold") +
+  scale_color_manual(values = c("goldenrod4", "yellow")) +
+  scale_linetype_manual(values = c("dashed", "dotted")) +
+  labs(title = "Histograma de la Muestra vs Densidades Teóricas",
+       subtitle = sprintf("n = %d, Método de Inversión: X = θ - ln(U)", n),
+       x = "X",
+       y = "Densidad",
+       color = "Función de Densidad",
+       linetype = "Función de Densidad") +
+  theme_minimal() +
+  theme(legend.position = "bottom",
+        plot.title = element_text(hjust = 0.5, face = "bold"),
+        plot.subtitle = element_text(hjust = 0.5))
+
+print(p1)
+
+
+
+cat("f) CONVERGENCIA DEL ESTIMADOR\n")
+
+tamanos <- c(10, 20, 50, 100, 200, 500, 1000, 2000, 5000)
+repeticiones <- 100
+
+cat(sprintf("Número de repeticiones por tamaño: %d\n", repeticiones))
+cat(sprintf("θ verdadero: %.2f\n\n", theta_real))
+
+set.seed(456)
+resultados_convergencia <- map_dfr(tamanos, function(n_sim) {
+  estimadores <- replicate(repeticiones, {
+    muestra <- generar_muestra(theta_real, n_sim)
+    estimador_theta(muestra)
+  })
+  
+  tibble(
+    n = n_sim,
+    theta_hat = estimadores
+  )
+})
+
+resumen <- resultados_convergencia %>%
+  group_by(n) %>%
+  summarise(
+    Media = mean(theta_hat),
+    Mediana = median(theta_hat),
+    Desv_Est = sd(theta_hat),
+    Min = min(theta_hat),
+    Max = max(theta_hat),
+    Varianza_Empirica = var(theta_hat),
+    Varianza_Teorica = varianza_teorica(theta_real, unique(n)),
+    .groups = "drop"
+  )
+
+print(kable(resumen, 
+            caption = "Convergencia del estimador",
+            digits = 4) %>%
+  kable_styling(bootstrap_options = c("striped", "hover")))
+
+# Gráfico de boxplot
+p2 <- ggplot(resultados_convergencia, aes(x = factor(n), y = theta_hat)) +
+  geom_boxplot(fill = "lightpink", color = "maroon", alpha = 0.7) +
+  geom_hline(yintercept = theta_real, color = "goldenrod4", 
+             linetype = "dashed", size = 1) +
+  annotate("text", x = 5, y = theta_real + 0.1, 
+           label = sprintf("θ = %.2f", theta_real), 
+           color = "goldenrod4", fontface = "bold") +
+  labs(title = "Convergencia del Estimador al Aumentar n",
+       subtitle = sprintf("Basado en %d repeticiones por tamaño", repeticiones),
+       x = "Tamaño de muestra (n)",
+       y = "θ̂") +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold"),
+        plot.subtitle = element_text(hjust = 0.5))
+
+print(p2)
+```
+
+
 :::
 
 ::: {#exr-continua_3}
@@ -596,6 +1350,290 @@ f(x;\theta) = \begin{cases}
 0 & \text{en otro caso.}
 \end{cases}
 \end{equation}
+
+```{r}
+cat("a) ESTIMADOR POR MÉTODO DE MOMENTOS\n")
+
+cat("Distribución:\n")
+cat("  f(x;θ) = θx^{θ-1} para 0 < x < 1\n")
+cat("  (Distribución Potencia o Beta(θ,1))\n\n")
+
+cat("Esperanza teórica:\n")
+cat("  E(X) = ∫_{0}^{1} x·θx^{θ-1} dx\n")
+cat("       = θ∫_{0}^{1} x^θ dx\n")
+cat("       = θ[x^{θ+1}/(θ+1)]_{0}^{1}\n")
+cat("       = θ/(θ+1)\n\n")
+
+cat("Método de momentos (igualando E(X) = X̄):\n")
+cat("  θ/(θ+1) = X̄\n")
+cat("  θ = X̄(θ+1)\n")
+cat("  θ = X̄·θ + X̄\n")
+cat("  θ - X̄·θ = X̄\n")
+cat("  θ(1 - X̄) = X̄\n")
+cat("  θ = X̄/(1 - X̄)\n\n")
+
+estimador_theta <- function(muestra) {
+  xbarra <- mean(muestra)
+  if (xbarra >= 0.9999) {
+    theta_hat <- 1000
+  } else {
+    theta_hat <- xbarra / (1 - xbarra)
+  }
+  return(theta_hat)
+}
+cat("Estimador: θ̂ = X̄/(1 - X̄)\n\n")
+
+
+
+cat("b) INSESGAMIENTO\n")
+
+cat("E(θ̂) = E[X̄/(1 - X̄)]\n\n")
+
+cat("Esta esperanza NO tiene una forma cerrada simple porque:\n")
+cat("  E[X̄/(1 - X̄)] ≠ E(X̄)/E(1 - X̄)\n\n")
+
+cat("El estimador θ̂ = X̄/(1 - X̄) es generalmente SESGADO\n")
+cat("para muestras finitas, pero es ASINTÓTICAMENTE INSESGADO.\n\n")
+
+cat("Por la Ley de los Grandes Números:\n")
+cat("  X̄ →^p E(X) = θ/(θ+1) cuando n → ∞\n\n")
+
+cat("Por el Teorema de la Aplicación Continua:\n")
+cat("  θ̂ = X̄/(1 - X̄) →^p [θ/(θ+1)] / [1 - θ/(θ+1)]\n")
+cat("                 = [θ/(θ+1)] / [(θ+1-θ)/(θ+1)]\n")
+cat("                 = [θ/(θ+1)] / [1/(θ+1)]\n")
+cat("                 = θ\n\n")
+cat("✓ El estimador ES ASINTÓTICAMENTE INSESGADO\n\n")
+
+
+
+cat("c) VARIANZA DEL ESTIMADOR\n")
+
+cat("Primero calculamos Var(X):\n")
+cat("  E(X²) = ∫_{0}^{1} x²·θx^{θ-1} dx\n")
+cat("        = θ∫_{0}^{1} x^{θ+1} dx\n")
+cat("        = θ[x^{θ+2}/(θ+2)]_{0}^{1}\n")
+cat("        = θ/(θ+2)\n\n")
+
+cat("  Var(X) = E(X²) - [E(X)]²\n")
+cat("         = θ/(θ+2) - [θ/(θ+1)]²\n")
+cat("         = θ/(θ+2) - θ²/(θ+1)²\n")
+cat("         = [θ(θ+1)² - θ²(θ+2)] / [(θ+2)(θ+1)²]\n")
+cat("         = [θ(θ²+2θ+1) - θ³-2θ²] / [(θ+2)(θ+1)²]\n")
+cat("         = [θ³+2θ²+θ - θ³-2θ²] / [(θ+2)(θ+1)²]\n")
+cat("         = θ / [(θ+2)(θ+1)²]\n\n")
+
+cat("Para la varianza de θ̂, usamos el método Delta:\n")
+cat("Sea g(x) = x/(1-x), entonces g'(x) = 1/(1-x)²\n\n")
+
+cat("Por el método Delta:\n")
+cat("  Var(θ̂) ≈ [g'(E(X))]²·Var(X̄)\n")
+cat("         = [1/(1-θ/(θ+1))]²·Var(X)/n\n")
+cat("         = [(θ+1)²]·[θ/((θ+2)(θ+1)²)]/n\n")
+cat("         = θ(θ+1)² / [n(θ+2)(θ+1)²]\n")
+cat("         = θ / [n(θ+2)]\n\n")
+
+cat("Varianza aproximada: Var(θ̂) ≈ θ/(n(θ+2))\n\n")
+
+varianza_teorica <- function(theta, n) {
+  return(theta / (n * (theta + 2)))
+}
+
+
+
+cat("d) ERROR CUADRÁTICO MEDIO (ECM)\n")
+
+cat("ECM(θ̂) = Var(θ̂) + [Sesgo(θ̂)]²\n\n")
+
+cat("Como el estimador es asintóticamente insesgado,\n")
+cat("el sesgo tiende a 0 cuando n → ∞.\n\n")
+
+cat("Para n grande:\n")
+cat("  ECM(θ̂) ≈ Var(θ̂) ≈ θ/(n(θ+2))\n\n")
+
+
+
+cat("MÉTODO DE INVERSIÓN\n")
+
+cat("Función de distribución acumulada:\n")
+cat("  F(x) = ∫_{0}^{x} θt^{θ-1} dt\n")
+cat("       = θ[t^θ/θ]_{0}^{x}\n")
+cat("       = x^θ para 0 < x < 1\n\n")
+
+cat("Inversa de F:\n")
+cat("  U = x^θ\n")
+cat("  x = U^{1/θ}\n\n")
+
+cat("Por lo tanto: F^{-1}(U) = U^{1/θ}\n\n")
+
+# Función para generar muestra usando método de inversión
+generar_muestra <- function(theta, n) {
+  U <- runif(n)  # Genera n valores uniformes en (0,1)
+  X <- U^(1/theta)  # Aplica la inversa F^{-1}(U)
+  return(X)
+}
+
+
+
+cat("e) SIMULACIÓN CON n = 1000\n")
+theta_real <- 2.5
+n <- 1000
+
+cat(sprintf("Valor verdadero de θ: %.2f\n", theta_real))
+cat(sprintf("Tamaño de muestra: n = %d\n\n", n))
+
+set.seed(123)
+muestra_original <- generar_muestra(theta_real, n)
+
+theta_estimado <- estimador_theta(muestra_original)
+cat(sprintf("θ̂ estimado: %.4f\n", theta_estimado))
+cat(sprintf("Error: |θ - θ̂| = %.4f\n\n", abs(theta_real - theta_estimado)))
+
+# Estadísticos descriptivos
+cat("Estadísticos de la muestra original:\n")
+cat(sprintf("  Media: %.4f (teórica: %.4f)\n", 
+            mean(muestra_original), 
+            theta_real/(theta_real+1)))
+cat(sprintf("  Varianza: %.4f (teórica: %.4f)\n", 
+            var(muestra_original),
+            theta_real/((theta_real+2)*(theta_real+1)^2)))
+cat(sprintf("  Mínimo: %.4f (debe ser > 0)\n", min(muestra_original)))
+cat(sprintf("  Máximo: %.4f (debe ser < 1)\n\n", max(muestra_original)))
+
+# Gráfico: Histograma vs Densidades teóricas
+x_vals <- seq(0.001, 0.999, length.out = 500)
+
+densidad_real <- theta_real * x_vals^(theta_real - 1)
+densidad_estimada <- theta_estimado * x_vals^(theta_estimado - 1)
+
+datos_densidades <- tibble(
+  x = x_vals,
+  Densidad_Real = densidad_real,
+  Densidad_Estimada = densidad_estimada
+) %>%
+  pivot_longer(cols = c(Densidad_Real, Densidad_Estimada),
+               names_to = "Tipo",
+               values_to = "Densidad") %>%
+  mutate(Tipo = case_when(
+    Tipo == "Densidad_Real" ~ sprintf("f(x; θ=%.2f) Real", theta_real),
+    Tipo == "Densidad_Estimada" ~ sprintf("f(x; θ̂=%.4f) Estimada", theta_estimado)
+  ))
+
+p1 <- ggplot() +
+  geom_histogram(data = tibble(x = muestra_original), 
+                 aes(x = x, y = after_stat(density)),
+                 bins = 40, fill = "lightgray", color = "snow4", 
+                 alpha = 0.5, boundary = 0) +
+  geom_line(data = datos_densidades,
+            aes(x = x, y = Densidad, color = Tipo, linetype = Tipo),
+            size = 1.2) +
+  scale_color_manual(values = c("firebrick4", "yellow")) +
+  scale_linetype_manual(values = c("dashed", "dotted")) +
+  labs(title = "Histograma de la Muestra vs Densidades Teóricas",
+       subtitle = sprintf("n = %d, Método de Inversión: X = U^{1/θ}", n),
+       x = "X",
+       y = "Densidad",
+       color = "Función de Densidad",
+       linetype = "Función de Densidad") +
+  xlim(0, 1) +
+  theme_minimal() +
+  theme(legend.position = "bottom",
+        plot.title = element_text(hjust = 0.5, face = "bold"),
+        plot.subtitle = element_text(hjust = 0.5))
+
+print(p1)
+
+# Gráfico adicional: Forma de la densidad para distintos θ
+theta_vals <- c(0.5, 1, 2, 2.5, 3, 5)
+x_grid <- seq(0.01, 0.99, length.out = 200)
+
+datos_formas <- map_dfr(theta_vals, function(th) {
+  tibble(
+    x = x_grid,
+    Densidad = th * x_grid^(th - 1),
+    theta = sprintf("θ = %.1f", th)
+  )
+})
+
+p2 <- ggplot(datos_formas, aes(x = x, y = Densidad, color = theta)) +
+  geom_line(size = 1) +
+  geom_vline(xintercept = c(theta_real/(theta_real+1)), 
+             linetype = "dashed", alpha = 0.5) +
+  scale_color_brewer(palette = "Set2") +
+  labs(title = "Familia de Densidades f(x;θ) = θx^{θ-1}",
+       subtitle = sprintf("Línea vertical: E(X) para θ = %.2f", theta_real),
+       x = "X",
+       y = "Densidad",
+       color = "Parámetro") +
+  theme_minimal() +
+  theme(legend.position = "right",
+        plot.title = element_text(hjust = 0.5, face = "bold"),
+        plot.subtitle = element_text(hjust = 0.5))
+
+print(p2)
+
+
+
+cat("f) CONVERGENCIA DEL ESTIMADOR\n")
+
+# Tamaños de muestra a probar
+tamanos <- c(10, 20, 50, 100, 200, 500, 1000, 2000, 5000)
+repeticiones <- 100
+
+cat(sprintf("Número de repeticiones por tamaño: %d\n", repeticiones))
+cat(sprintf("θ verdadero: %.2f\n\n", theta_real))
+
+set.seed(456)
+resultados_convergencia <- map_dfr(tamanos, function(n_sim) {
+  estimadores <- replicate(repeticiones, {
+    muestra <- generar_muestra(theta_real, n_sim)
+    estimador_theta(muestra)
+  })
+  
+  tibble(
+    n = n_sim,
+    theta_hat = estimadores
+  )
+})
+
+resumen <- resultados_convergencia %>%
+  group_by(n) %>%
+  summarise(
+    Media = mean(theta_hat),
+    Mediana = median(theta_hat),
+    Desv_Est = sd(theta_hat),
+    Min = min(theta_hat),
+    Max = max(theta_hat),
+    Varianza_Empirica = var(theta_hat),
+    Varianza_Teorica = varianza_teorica(theta_real, unique(n)),
+    .groups = "drop"
+  )
+
+print(kable(resumen, 
+            caption = "Convergencia del estimador",
+            digits = 4) %>%
+  kable_styling(bootstrap_options = c("striped", "hover")))
+
+# Gráfico de boxplot
+p3 <- ggplot(resultados_convergencia, aes(x = factor(n), y = theta_hat)) +
+  geom_boxplot(fill = "lightgray", color = "snow4", alpha = 0.7) +
+  geom_hline(yintercept = theta_real, color = "firebrick4", 
+             linetype = "dashed", size = 1) +
+  annotate("text", x = 5, y = theta_real + 0.2, 
+           label = sprintf("θ = %.2f", theta_real), 
+           color = "firebrick4", fontface = "bold") +
+  labs(title = "Convergencia del Estimador al Aumentar n",
+       subtitle = sprintf("Basado en %d repeticiones por tamaño", repeticiones),
+       x = "Tamaño de muestra (n)",
+       y = "θ̂") +
+  theme_minimal() +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold"),
+        plot.subtitle = element_text(hjust = 0.5))
+
+print(p3)
+```
+
+
 :::
 
 ::: {#exr-continua_4}
@@ -607,7 +1645,158 @@ f(x;\theta) = \begin{cases}
 0 & \text{en otro caso.}
 \end{cases}
 \end{equation}
-:::
+::: {.panel-tabset}
+
+## a) Estimador
+
+Encontramos el estimador para $\theta$ por el método de momentos.
+
+Primero calculamos la esperanza de la variable aleatoria $X$:
+
+\begin{eqnarray}
+E(X) & = & \int_{0}^{\theta} x f(x;\theta) dx \\
+     & = & \frac{\theta}{3} 
+\end{eqnarray}
+
+Ahora igualamos la esperanza muestral a la esperanza teórica para encontrar el estimador por el método de momentos:
+
+\begin{equation}
+\overline{X} = \frac{\hat\theta}{3} \implies \hat\theta = 3\overline{X}
+\end{equation}
+
+## b) Insesgamiento
+
+Verificamos si es insesgado y/o asintóticamente insesgado.
+
+\begin{equation}
+E(\hat\theta) = E(3\overline{X}) = 3 E(\overline{X}) = 3 \frac{\theta}{3} = \theta
+\end{equation}
+
+Entonces, el estimador es insesgado y por lo tanto, asintóticamente insesgado.
+
+## c) Varianza
+
+Calculamos la varianza del estimador.
+
+\begin{equation}
+Var(\hat\theta) = \frac{\theta^2}{2n}
+\end{equation}
+
+
+## d) ECM
+
+Calculamos el error cuadrático medio (ECM).
+
+Dado que el estimador es insesgado, el ECM es igual a la varianza:
+
+\begin{equation}
+ECM(\hat\theta) = Var(\hat\theta) = \frac{\theta^2}{2n}
+\end{equation}
+
+
+## e) Simulación
+
+Se elige un valor de $\theta = 5$ y se simula una muestra aleatoria de tamaño $n=1000$. Calculamos el estimador, graficamos el histograma de los datos y lo comparamos con la función de densidad obtenida con el parámetro estimado.
+
+En este caso hay que calcular la función de distribución (CDF o probabilidad acumulada)
+
+\begin{eqnarray}
+F_X(x;\theta) & = & \int_{-\infty}^{x} f(t;\theta) dt \\
+              & = & \frac{2x}{\theta}- \frac{x^2}{\theta}
+\end{eqnarray}
+
+Observamos que $F_X(x;\theta)$ es estrictamente creciente en el intervalo $(0, \theta)$ y por lo tanto, podemos encontrar su inversa, igualando $U=F_X(x,\theta)$ donde $U \sim unif(0,1)$, tenemos
+
+\begin{equation}
+U = \frac{2x}{\theta}- \frac{x^2}{\theta} \implies x = \theta - \theta \sqrt{1-U}
+\end{equation}
+
+Luego, la variable aleatoria $X=F_X^{-1}(U)=\theta + \theta \sqrt{1+U}$ tiene la misma distribución que $X$.
+
+```{r}
+#| fig-align: center
+
+# Parámetro fijo
+
+theta_fijo <- 5
+
+# Función de densidad
+dexr <- function(x, theta){
+  f_x <- 2*(theta-x)/(theta^2)
+  return(f_x)
+}
+
+# Función para generar muestra aleatoria
+rexr <- function(n, theta){
+  U <- runif(n)
+  X <- theta  - theta * sqrt(1-U)
+  return(X)
+}
+
+
+# Función para estimar theta
+
+estimar_theta <- function(X){
+  theta_hat <- (3 * mean(X)) 
+  return(theta_hat)
+}
+
+
+df_exr <- data.frame(X = rexr(5000, theta_fijo))
+theta_hat <- estimar_theta(df_exr$X)
+
+
+ggplot(df_exr)+
+  geom_histogram(aes(x = X, y = after_stat(density)), binwidth =0.25, color = "black", fill = "hotpink", alpha = 0.7, boundary=0)+
+  stat_function(fun = dexr, args = list(theta = theta_hat), color = "blue", linewidth = 1, xlim = c(0, theta_hat))+
+  annotate("text", x = 4, y = 0.15, label = paste("θ =", round(theta_hat,3)), color = "blue", size = 5)+
+  labs(title = "Histograma de datos y función de densidad estimada",
+       x = "Valores",
+       y = "Densidad")+
+  theme_minimal()
+
+
+
+```
+
+## f) Convergencia
+
+Verificamos la convergencia del estimador al aumentar el tamaño cada muestra. Graficamos los valores del estimador en función del tamaño de la muestra con $n= 10, 50, 100, 500, 100$. Para cada $n$ se generan $N=500$ valores
+
+```{r}
+#| fig-align: "center"
+
+# Tamaños de muestra y número de réplicas
+tamano <- c(10, 50, 100, 500, 1000)
+N <- 500
+
+# Data frame para almacenar los resultados
+df_convergencia <- data.frame()
+
+# Simulación y cálculo del estimador para cada tamaño de muestra
+for (n in tamano){
+  estimacion_n <- replicate(N, {
+    X <- rexr(n, theta_fijo)
+    estimar_theta(X)
+  })
+  df_temp <- data.frame(n = factor(n), Estimacion = estimacion_n )
+  df_convergencia <- rbind(df_convergencia, df_temp)
+}
+
+# Gráfico de convergencia
+ggplot(df_convergencia)+
+  geom_boxplot(aes(x = n, y = Estimacion, fill = n), alpha = 0.7)+
+  geom_hline(yintercept = theta_fijo, color = "firebrick4", linetype = "dashed", linewidth = 1)+
+  scale_fill_brewer(palette = "Set1")+
+  labs(title = "Convergencia del estimador al aumentar el tamaño de la muestra",
+       x = "Tamaño de la muestra (n)",
+       y = "Estimación de θ")+
+  theme_bw()+
+  theme(legend.position = "none")
+
+```
+
+
 
 Los siguientes ejercicios requieren el uso de datos contenidos en el archivo `Tarea_4.xlsx`.
 
